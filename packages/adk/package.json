@@ -46,7 +46,7 @@
     "@google/adk": "^2.0.0"
   },
   "devDependencies": {
-    "@google/adk": "^2.1.0",
+    "@google/adk": "^2.5.0",
     "tsup": "^8.5.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
