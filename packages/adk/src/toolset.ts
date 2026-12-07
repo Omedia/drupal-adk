@@ -11,7 +11,7 @@
  */
 
 import { BaseTool, BaseToolset } from '@google/adk';
-import type { ReadonlyContext } from '@google/adk';
+import type { Context, ReadonlyContext } from '@google/adk';
 import type { FunctionDeclaration } from '@google/genai';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -39,6 +39,17 @@ export interface DrupalToolsOptions {
   except?: string[];
   /** Prefix added to every tool name, for telling two sites apart. */
   prefix?: string;
+  /**
+   * Tools that wait for a person to approve each call, through ADK's own
+   * tool confirmation: the agent pauses with an `adk_request_confirmation`
+   * request and runs the call only once it is approved. Give MCP tool names,
+   * for example `['tool_api__mcp_publish_content']`, or a function that
+   * decides per call.
+   *
+   * This is a courtesy to the person, not a security boundary: the
+   * credential's scopes still decide what the site allows.
+   */
+  confirm?: string[] | ((name: string, args: Record<string, unknown>) => boolean);
 }
 
 /** What the site says about one tool. */
@@ -68,6 +79,7 @@ export class DrupalToolset extends BaseToolset {
   private readonly only: Set<string> | null;
   private readonly except: Set<string>;
   private readonly namePrefix: string;
+  private readonly confirm: DrupalToolsOptions['confirm'];
 
   /** The last authentication challenge the site sent, if any. */
   private challenge: string | null = null;
@@ -82,6 +94,19 @@ export class DrupalToolset extends BaseToolset {
     this.only = options.only?.length ? new Set(options.only) : null;
     this.except = new Set(options.except ?? []);
     this.namePrefix = options.prefix ?? '';
+    this.confirm = options.confirm;
+  }
+
+  /**
+   * Whether a call must be approved by a person before it runs.
+   *
+   * @internal
+   */
+  needsConfirmation(name: string, args: Record<string, unknown>): boolean {
+    if (typeof this.confirm === 'function') {
+      return this.confirm(name, args);
+    }
+    return this.confirm?.includes(name) ?? false;
   }
 
   /**
@@ -195,7 +220,26 @@ class DrupalTool extends BaseTool {
   /**
    * {@inheritdoc}
    */
-  async runAsync(request: { args: Record<string, unknown> }): Promise<unknown> {
-    return this.toolset.call(this.definition.name, request.args ?? {});
+  async runAsync(request: { args: Record<string, unknown>; toolContext?: Context }): Promise<unknown> {
+    const args = request.args ?? {};
+    if (this.toolset.needsConfirmation(this.definition.name, args)) {
+      // The same gate ADK's FunctionTool uses for requireConfirmation.
+      const context = request.toolContext;
+      if (!context) {
+        throw new Error(`Tool '${this.name}' needs a person's approval but has no tool context.`);
+      }
+      if (!context.toolConfirmation) {
+        context.requestConfirmation({
+          hint: `Approve or reject ${this.name} with ${JSON.stringify(args)}.`,
+          payload: { tool: this.definition.name, args },
+        });
+        context.actions.skipSummarization = true;
+        return { error: 'This tool call requires confirmation, please approve or reject.' };
+      }
+      if (!context.toolConfirmation.confirmed) {
+        return { error: 'The person rejected this call. Do not try it again unless they ask.' };
+      }
+    }
+    return this.toolset.call(this.definition.name, args);
   }
 }

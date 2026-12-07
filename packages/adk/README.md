@@ -85,6 +85,20 @@ than failing obscurely. Keep these agents in their own folder: the ADK dev
 server loads every agent in the directory you point it at, and one that cannot
 reach its definition will report that at startup.
 
+## Asking a person before a call runs
+
+```ts
+drupalTools({ auth, confirm: ['tool_api__mcp_publish_content'] });
+```
+
+Listed tools go through ADK's own tool confirmation: the agent pauses with an
+`adk_request_confirmation` request, and the call runs only once a person
+approves it. A rejected call is reported back to the model, which is told not
+to try again. `confirm` also takes a function of the tool name and arguments.
+
+This is a courtesy to the person, not a security boundary. What the site
+allows is still decided by the credential's scopes.
+
 ## Choosing what the agent can reach
 
 ```ts
