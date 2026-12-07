@@ -29,6 +29,8 @@ export { normaliseSchema, type JsonSchema } from './schema.js';
 export {
   describeRefusal,
   scopeFromChallenge,
+  missingScopes,
+  scopePhrase,
   AUTHENTICATION_REQUIRED_CODE,
   INSUFFICIENT_SCOPE_CODE,
 } from './errors.js';

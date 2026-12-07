@@ -16,7 +16,7 @@ import type { FunctionDeclaration } from '@google/genai';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { DrupalOAuth } from './auth.js';
-import { describeRefusal, scopeFromChallenge } from './errors.js';
+import { describeRefusal, missingScopes, scopePhrase } from './errors.js';
 import { toGeminiSchema } from './gemini-schema.js';
 import { VERSION } from './version.js';
 
@@ -120,10 +120,12 @@ export class DrupalToolset extends BaseToolset {
       if (!explained) {
         throw error;
       }
-      const scope = scopeFromChallenge(this.challenge);
+      // Name only what this credential lacks, not every scope the call needs.
+      const missing = missingScopes(this.challenge, this.auth.grantedScopes ?? []).join(', ');
       throw new Error(
-        scope && !explained.includes(scope)
-          ? explained.replace('is not allowed to do that', `does not hold the ${scope} scope`)
+        missing
+          ? `The site refused: this credential does not hold ${scopePhrase(missing)}. ` +
+              'Say so plainly and do not try again; a different credential is needed.'
           : explained,
       );
     }

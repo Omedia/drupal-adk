@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DrupalOAuth } from '../src/auth.js';
+import { DrupalOAuth, scopesInToken } from '../src/auth.js';
 
 /** A token endpoint that counts how often it was asked. */
 function stubEndpoint(body: Record<string, unknown>, status = 200) {
@@ -90,5 +90,21 @@ describe('DrupalOAuth', () => {
       DRUPAL_SCOPES: 'mcp:read, mcp:write',
     } as NodeJS.ProcessEnv);
     expect(auth.baseUrl).toBe('https://example.com');
+  });
+});
+
+describe('scopesInToken', () => {
+  const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+
+  it('reads a list or a space-separated scope claim', () => {
+    expect(scopesInToken(jwt({ scope: ['drupal:mcp:agent', 'drupal:content:write'] }))).toEqual([
+      'drupal:mcp:agent',
+      'drupal:content:write',
+    ]);
+    expect(scopesInToken(jwt({ scope: 'a b' }))).toEqual(['a', 'b']);
+  });
+
+  it('returns nothing for an opaque token', () => {
+    expect(scopesInToken('opaque-token')).toEqual([]);
   });
 });

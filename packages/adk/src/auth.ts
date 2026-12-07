@@ -148,7 +148,28 @@ export class DrupalOAuth {
 
     this.accessToken = data.access_token;
     this.expiresAt = Date.now() / 1000 + (data.expires_in ?? DEFAULT_LIFETIME_SECONDS);
-    this.granted = data.scope ? data.scope.split(/\s+/).filter(Boolean) : [];
+    this.granted = data.scope ? data.scope.split(/\s+/).filter(Boolean) : scopesInToken(data.access_token);
     return this.accessToken;
+  }
+}
+
+/**
+ * Reads the `scope` claim from a JWT access token, for sites whose token
+ * response leaves the granted scopes out (Simple OAuth does). The claim is
+ * used only to word refusals; nothing here trusts it for access decisions.
+ */
+export function scopesInToken(token: string): string[] {
+  const payload = token.split('.')[1];
+  if (!payload) {
+    return [];
+  }
+  try {
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { scope?: unknown };
+    if (Array.isArray(claims.scope)) {
+      return claims.scope.filter((scope): scope is string => typeof scope === 'string');
+    }
+    return typeof claims.scope === 'string' ? claims.scope.split(/\s+/).filter(Boolean) : [];
+  } catch {
+    return [];
   }
 }

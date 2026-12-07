@@ -73,7 +73,8 @@ describe.skipIf(!live)('against a live Drupal site', () => {
       }
 
       expect(refusal, 'the site should refuse a draft credential').not.toBeNull();
-      expect(refusal).toContain('mcp:publish');
+      expect(refusal).toContain('drupal:content:publish');
+      expect(refusal).not.toContain('drupal:content:write');
       expect(refusal).toContain('do not try again');
     } finally {
       await toolset.close();

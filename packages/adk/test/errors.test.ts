@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeRefusal, scopeFromChallenge } from '../src/errors.js';
+import { describeRefusal, missingScopes, scopeFromChallenge } from '../src/errors.js';
 
 describe('describeRefusal', () => {
   it('names the missing scope when the site says so', () => {
@@ -34,5 +34,22 @@ describe('scopeFromChallenge', () => {
   it('returns null when there is nothing to read', () => {
     expect(scopeFromChallenge('Bearer realm="mcp_server"')).toBeNull();
     expect(scopeFromChallenge(null)).toBeNull();
+  });
+});
+
+describe('missingScopes', () => {
+  const challenge =
+    'Bearer realm="mcp_server", error="insufficient_scope", scope="drupal:mcp:agent drupal:content:write drupal:content:publish"';
+
+  it('names only the scopes the credential lacks', () => {
+    expect(missingScopes(challenge, ['drupal:mcp:agent', 'drupal:content:write'])).toEqual(['drupal:content:publish']);
+  });
+
+  it('falls back to every needed scope when the granted ones are unknown', () => {
+    expect(missingScopes(challenge)).toHaveLength(3);
+  });
+
+  it('describes a refusal with the new scope names', () => {
+    expect(describeRefusal(new Error(`insufficient_scope; ${challenge}`))).toContain('drupal:content:publish');
   });
 });
