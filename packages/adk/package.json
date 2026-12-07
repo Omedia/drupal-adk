@@ -12,7 +12,7 @@
     "url": "git+https://github.com/Omedia/drupal-adk.git",
     "directory": "packages/adk"
   },
-  "homepage": "https://drupalmcp.io",
+  "homepage": "https://github.com/Omedia/drupal-adk",
   "publishConfig": {
     "access": "public"
   },

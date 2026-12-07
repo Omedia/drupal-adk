@@ -4,7 +4,7 @@
  * An agent runs unattended, so it authenticates as itself rather than as a
  * person: the site's `agent-draft` and `agent-publish` clients each hold a
  * fixed set of scopes, and what the agent may do is decided by which one you
- * hand it. See https://drupalmcp.io/connecting-a-client/.
+ * hand it.
  */
 
 /** How long before expiry a token is replaced, in seconds. */
