@@ -1,18 +1,16 @@
-# drupalmcp-ts
+# Drupal ADK - @drupalmcp/adk
 
-Build a [Google ADK](https://adk.dev) agent that works on a Drupal site.
+This package works alongside [`@google/adk`](https://www.npmjs.com/package/@google/adk)
+and helps you integrate your Drupal website with your ADK application through
+MCP.
 
-The site side is the Drupal module
-[`drupal/mcp`](https://www.drupal.org/project/mcp), which publishes a site's
-tools over the Model Context Protocol and decides what each credential may
-do. This repository is the client side, in TypeScript: the same libraries
-will follow for Python, Go and Java.
+The Drupal side is the module [`drupal/mcp`](https://www.drupal.org/project/mcp),
+which publishes a site's tools over the Model Context Protocol and decides what
+each credential may do. This repository is the ADK side, in TypeScript.
 
 | Package | What it is |
 |---|---|
-| [`@drupalmcp/adk`](packages/adk) | Drupal tools and credentials for a [Google ADK](https://adk.dev) agent |
-
-Python, Go and Java packages will follow the same shape under the same name.
+| [`@drupalmcp/adk`](packages/adk) | Drupal tools, credentials and agent definitions for an ADK agent |
 
 ## Quick start
 
@@ -38,7 +36,7 @@ npx adk web agents
 ```
 
 Four environment variables, three of which the Drupal site prints when you
-run `drush mcp:setup`:
+run `drush mcp:setup --agents`:
 
 ```
 GOOGLE_API_KEY=...            # https://aistudio.google.com/apikey
@@ -49,14 +47,20 @@ DRUPAL_CLIENT_SECRET=...
 
 ## What the credential decides
 
-A Drupal site running `drupal/mcp` publishes its tools under three scopes,
-and hands out one credential per job. `agent-draft` may read and write;
-`agent-publish` may publish. An agent holding the draft credential can write
-as much as it likes and still cannot publish, because the server refuses the
-call. That refusal reaches the model as a sentence it can act on:
+A Drupal site running `drupal/mcp` 2.0 protects its tools with scopes:
+`drupal:content:read`, `drupal:content:write` and `drupal:content:publish`.
+People sign in with their own Drupal account through
+[Agent Access](https://www.drupal.org/project/agent_access). Programs that run
+without a person use robot credentials, which are off until you run
+`drush mcp:setup --agents`: `agent-draft` may read and write, and
+`agent-publish` may also publish.
 
-> The site refused: this credential does not hold the mcp:publish scope. Say
-> so plainly and do not try again; a different credential is needed.
+An agent holding the draft credential can write as much as it likes and still
+cannot publish, because the server refuses the call. The library turns that
+refusal into a sentence the model can act on, naming only the scope it lacks:
+
+> The site refused: this credential does not hold the drupal:content:publish
+> scope. Say so plainly and do not try again; a different credential is needed.
 
 See [the security model](https://drupalmcp.io/security-model/).
 
@@ -74,6 +78,7 @@ npm --workspace @drupalmcp/adk run test:live    # needs a real site, see below
 
 The live tests talk to a Drupal site and are skipped unless `DRUPALMCP_LIVE=1`
 and the site variables are set. They mint a token, list the tools, read the
-site and confirm the publish tool is refused.
+site, confirm the publish tool is refused, and load an agent defined in Drupal
+(`DRUPALMCP_AGENT`, default `site_editor`).
 
 Apache-2.0.

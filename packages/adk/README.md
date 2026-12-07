@@ -1,7 +1,11 @@
-# @drupalmcp/adk
+# Drupal ADK - @drupalmcp/adk
 
-Use a Drupal site from a [Google ADK](https://adk.dev) agent: OAuth
-credentials, the site's tools, and the refusals that keep an agent honest.
+This package works alongside [`@google/adk`](https://www.npmjs.com/package/@google/adk)
+and helps you integrate your Drupal website with your [ADK](https://adk.dev)
+application through MCP: credentials, the site's tools, agents defined in
+Drupal, and refusals that keep an agent honest.
+
+The site needs [`drupal/mcp`](https://www.drupal.org/project/mcp) 2.0 or later.
 
 ```bash
 npm install @drupalmcp/adk @google/adk
@@ -21,7 +25,9 @@ export const rootAgent = new LlmAgent({
 
 `DrupalOAuth.fromEnv()` reads `DRUPAL_BASE_URL`, `DRUPAL_CLIENT_ID`,
 `DRUPAL_CLIENT_SECRET` and the optional `DRUPAL_SCOPES`. The site prints the
-first three when you run `drush mcp:setup`.
+first three when you run `drush mcp:setup --agents`, which switches on the
+robot credentials `agent-draft` (read and write) and `agent-publish` (also
+publish).
 
 ## What it does for you
 
@@ -37,9 +43,11 @@ unreachable. `drupalTools()` rewrites both on the way through. You can use
 the rewrite on its own with `normaliseSchema()`.
 
 **Explains a refusal.** A call the credential may not make comes back as
-HTTP 403 with a challenge naming the missing scope. That header is dropped
-before the error reaches you, so the library keeps it and gives the model a
-sentence that says what happened and that retrying will not help.
+HTTP 403 with a challenge listing the scopes it needs, such as
+`drupal:content:publish`. That header is dropped before the error reaches
+you, so the library keeps it, works out which scope this credential lacks,
+and gives the model a sentence that says what happened and that retrying will
+not help.
 
 **Resolves its dependencies once, at import.** The tools are built on the
 protocol SDK directly rather than on the agent kit's own MCP toolset, which
@@ -93,4 +101,4 @@ never run. Listing a content type's bundles, for instance, needs an
 administrator permission an agent should not have, so offering the tool only
 invites a refusal in the middle of a job.
 
-Apache-2.0. Part of [drupalmcp-ts](https://github.com/Omedia/drupalmcp-ts).
+Apache-2.0. Source: [Omedia/drupal-adk](https://github.com/Omedia/drupal-adk).
