@@ -219,6 +219,16 @@ class DrupalTool extends BaseTool {
 
   /**
    * {@inheritdoc}
+   *
+   * ADK asks this when a run resumes with an approval, to check the approval
+   * belongs to a call that really needed one.
+   */
+  override async checkRequireConfirmation(args: Record<string, unknown>): Promise<boolean> {
+    return this.toolset.needsConfirmation(this.definition.name, args ?? {});
+  }
+
+  /**
+   * {@inheritdoc}
    */
   async runAsync(request: { args: Record<string, unknown>; toolContext?: Context }): Promise<unknown> {
     const args = request.args ?? {};
