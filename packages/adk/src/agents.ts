@@ -13,7 +13,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { LlmAgent } from '@google/adk';
 import { DrupalOAuth } from './auth.js';
-import { drupalTools } from './toolset.js';
+import { drupalTools, type DrupalToolsOptions } from './toolset.js';
 import { VERSION } from './version.js';
 
 /** Where the site lists its agents. */
@@ -51,6 +51,10 @@ export interface DrupalAgentOptions {
   model?: string;
   /** Restrict the tools handed to this agent. See `drupalTools`. */
   only?: string[];
+  /** Leave these tools out. See `drupalTools`. */
+  except?: string[];
+  /** Tools that wait for a person's approval. See `drupalTools`. */
+  confirm?: DrupalToolsOptions['confirm'];
   /** How long to reuse a definition, in milliseconds. Zero re-reads always. */
   cacheMs?: number;
 }
@@ -64,7 +68,7 @@ export interface DrupalAgentOptions {
  * "change it in Drupal, ask again" work in front of an audience.
  */
 export async function drupalAgent(options: DrupalAgentOptions): Promise<LlmAgent> {
-  const { auth, id, only } = options;
+  const { auth, id, only, except, confirm } = options;
   const baseUrl = (options.baseUrl ?? auth.baseUrl).replace(/\/+$/, '');
   const cacheMs = options.cacheMs ?? DEFAULT_CACHE_MS;
 
@@ -92,7 +96,7 @@ export async function drupalAgent(options: DrupalAgentOptions): Promise<LlmAgent
     model: options.model ?? 'gemini-flash-latest',
     description: definition.description || definition.label,
     instruction,
-    tools: [drupalTools({ baseUrl, auth, ...(only ? { only } : {}) })],
+    tools: [drupalTools({ baseUrl, auth, ...(only ? { only } : {}), ...(except ? { except } : {}), ...(confirm ? { confirm } : {}) })],
   });
 }
 
