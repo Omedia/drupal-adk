@@ -1,6 +1,6 @@
 {
   "name": "@drupalmcp/adk",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Drupal ADK: works alongside @google/adk to integrate your Drupal website with your ADK application through MCP.",
   "license": "Apache-2.0",
   "type": "module",
